@@ -1,9 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
-import MinecraftButton from "@/components/MinecraftButton";
-import TokenBox from "@/components/TokenBox";
-import ProfileTestPanel from "@/components/ProfileTestPanel";
 import { authOptions } from "@/lib/auth";
 import { ENTRA_PKCE_COOKIE, EntraPkceCookie, exchangeCode } from "@/lib/entra";
 import { getMinecraftProfile, MinecraftProfile } from "@/lib/minecraft";
@@ -15,9 +12,8 @@ const LINKED_PAGE = "/profile-linked";
 const ERROR_PAGE = "/something-went-wrong";
 
 // Entra redirect target. This file's location must match AZURE_REDIRECT_PATH (/azure/callback).
-// Exchanges the Microsoft code and walks the Xbox/Minecraft chain, then either:
-//   purpose "link": links the profile on the state manager and redirects (no tokens shown)
-//   purpose "test": renders the /entra-test debug view with tokens and test buttons
+// Exchanges the Microsoft code, walks the Xbox/Minecraft chain, links the profile on the state
+// manager, then redirects. Nothing is rendered and no tokens are shown.
 export default async function AzureCallback({
     searchParams,
 }: {
@@ -25,16 +21,10 @@ export default async function AzureCallback({
 }) {
     const params = await searchParams;
     const pkce = readPkceCookie((await cookies()).get(ENTRA_PKCE_COOKIE)?.value);
-    // Without the cookie we can't tell which flow this was; real users get the generic error page.
-    const purpose = pkce?.purpose ?? "link";
     const result = await resolveMinecraftProfile(params, pkce);
 
-    if (purpose === "link") {
-        // redirect() throws, so it must stay outside any try/catch.
-        redirect((await completeLink(result)) ? LINKED_PAGE : ERROR_PAGE);
-    }
-
-    return <TestView result={result} />;
+    // redirect() throws, so it must stay outside any try/catch.
+    redirect((await completeLink(result)) ? LINKED_PAGE : ERROR_PAGE);
 }
 
 type ProfileResult = { profile: MinecraftProfile; error?: undefined } | { profile?: undefined; error: string };
@@ -90,29 +80,4 @@ async function completeLink(result: ProfileResult): Promise<boolean> {
         console.error("Minecraft profile link failed:", e);
         return false;
     }
-}
-
-// TEST ONLY: shows raw profile data and tokens.
-function TestView({ result }: { result: ProfileResult }) {
-    const { profile, error } = result;
-    return (
-        <main className="w-full px-4 sm:w-2/3 mx-auto mt-12 sm:mt-24">
-            <h1 className="text-white text-3xl text-center">Minecraft Account</h1>
-            {error !== undefined ? (
-                <TokenBox label="Error" value={error} />
-            ) : (
-                <>
-                    <TokenBox label="mcUuid" value={profile.mcUuid} />
-                    <TokenBox label="mcUsername" value={profile.mcUsername} />
-                    <TokenBox label="mcSkinUrl" value={profile.mcSkinUrl} />
-                    <TokenBox label="Minecraft Access Token" value={profile.mcAccessToken} />
-                </>
-            )}
-            <ProfileTestPanel mcAccessToken={profile?.mcAccessToken} />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-12 py-4">
-                <MinecraftButton text="Back" href="/" />
-                <MinecraftButton text="Try Again" href="/entra-test" />
-            </div>
-        </main>
-    );
 }

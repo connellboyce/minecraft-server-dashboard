@@ -22,7 +22,7 @@ export default function LinkProfile() {
                 </div>
             }
         >
-            <MinecraftButton text="Link Now" href="/api/entra/authorize?purpose=link" />
+            <MinecraftButton text="Link Now" href="/api/entra/authorize" />
         </StatusPage>
     );
 }

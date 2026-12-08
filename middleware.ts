@@ -10,14 +10,12 @@ const STATUS_PAGES: Record<string, string> = {
 };
 
 // Reachable by any signed-in user regardless of profile status: the status pages themselves,
-// the post-link interstitial, and the Microsoft linking flow (plus its test page).
+// the post-link interstitial, and the Microsoft linking flow.
 const ALWAYS_ALLOWED = [
     ...Object.values(STATUS_PAGES),
     "/profile-linked",
-    "/entra-test",
     "/azure/callback",
     "/api/entra",
-    "/api/profile",
 ];
 
 const isAlwaysAllowed = (pathname: string) =>

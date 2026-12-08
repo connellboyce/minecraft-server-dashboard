@@ -1,18 +1,16 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-import { NextRequest, NextResponse } from "next/server";
-import { ENTRA_PKCE_COOKIE, ENTRA_SCOPE, EntraFlowPurpose, entraAuthorizeUrl, entraRedirectUri, generatePkce } from "@/lib/entra";
+import { NextResponse } from "next/server";
+import { ENTRA_PKCE_COOKIE, ENTRA_SCOPE, entraAuthorizeUrl, entraRedirectUri, generatePkce } from "@/lib/entra";
 
-// Starts the Entra authorization code + PKCE flow.
-// ?purpose=link runs the real linking flow; anything else is the /entra-test flow.
-export async function GET(req: NextRequest) {
+// Starts the Entra authorization code + PKCE flow for linking a Minecraft profile.
+export async function GET() {
     const clientId = process.env.AZURE_CLIENT_ID;
     if (!clientId) {
         return NextResponse.json({ error: "AZURE_CLIENT_ID is not set" }, { status: 500 });
     }
 
-    const purpose: EntraFlowPurpose = req.nextUrl.searchParams.get("purpose") === "link" ? "link" : "test";
     const redirectUri = entraRedirectUri();
     const { verifier, challenge, state } = generatePkce();
 
@@ -30,7 +28,7 @@ export async function GET(req: NextRequest) {
     }).toString();
 
     const response = NextResponse.redirect(url);
-    response.cookies.set(ENTRA_PKCE_COOKIE, JSON.stringify({ state, verifier, purpose }), {
+    response.cookies.set(ENTRA_PKCE_COOKIE, JSON.stringify({ state, verifier }), {
         httpOnly: true,
         sameSite: "lax", // must survive the top-level redirect back from Microsoft
         secure: redirectUri.startsWith("https://"),

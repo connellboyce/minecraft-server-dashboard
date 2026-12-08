@@ -8,9 +8,7 @@ export const ENTRA_TENANT = process.env.AZURE_TENANT ?? "consumers";
 export const ENTRA_SCOPE = process.env.AZURE_SCOPE ?? "XboxLive.signin openid offline_access";
 export const ENTRA_PKCE_COOKIE = "entra_pkce";
 
-// "link" = real account linking flow; "test" = the /entra-test debugging page.
-export type EntraFlowPurpose = "link" | "test";
-export type EntraPkceCookie = { state: string; verifier: string; purpose?: EntraFlowPurpose };
+export type EntraPkceCookie = { state: string; verifier: string };
 
 const authorityBase = () => `https://login.microsoftonline.com/${ENTRA_TENANT}/oauth2/v2.0`;
 export const entraAuthorizeUrl = () => `${authorityBase()}/authorize`;
