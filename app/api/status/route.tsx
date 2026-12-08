@@ -1,18 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { toServerSnapshot } from '@/lib/serverState';
 
 export async function GET(req: NextRequest) {
     const baseUrl = process.env.SERVER_STATE_MANAGER_BASE_URL;
     const token = await getToken({ req });
-
-    // TEMPORARY: logging the raw access token to pull it out of CloudWatch for local testing.
-    console.log('accessToken:', token?.accessToken);
 
     const response = await fetch(baseUrl + '/api/v2/server', {
         method: 'GET',
         headers: {
             'Authorization': `Bearer ${token?.accessToken}`,
         },
+        cache: 'no-store',
     });
 
     if (!response.ok) {
@@ -26,10 +25,7 @@ export async function GET(req: NextRequest) {
         return errorResponse;
     }
 
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
 
-    return NextResponse.json({
-        up: result.minecraft.up,
-        players: result.minecraft.players,
-    });
+    return NextResponse.json(toServerSnapshot(result));
 }
