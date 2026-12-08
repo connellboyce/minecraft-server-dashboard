@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { toServerSnapshot } from '@/lib/serverState';
 
 export async function POST(req: NextRequest) {
     const baseUrl = process.env.SERVER_STATE_MANAGER_BASE_URL;
@@ -25,10 +26,8 @@ export async function POST(req: NextRequest) {
         return errorResponse;
     }
 
-    const result = await response.json();
+    // The request was accepted; don't fail just because the body is empty or shaped differently mid-transition.
+    const result = await response.json().catch(() => ({}));
 
-    return NextResponse.json({
-        up: result.minecraft.up,
-        players: result.minecraft.players,
-    });
+    return NextResponse.json(toServerSnapshot(result));
 }
